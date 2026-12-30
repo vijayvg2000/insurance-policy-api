@@ -1,0 +1,35 @@
+
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: insurance-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: insurance123
+    volumes:
+      - insurance_mongo_data:/data/db
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        umask 077
+        openssl rand -base64 756 > /tmp/mongo-keyfile
+        chown mongodb:mongodb /tmp/mongo-keyfile
+        chmod 400 /tmp/mongo-keyfile
+        exec /usr/local/bin/docker-entrypoint.sh mongod --replSet rs0 --bind_ip_all --keyFile /tmp/mongo-keyfile
+
+  redis:
+    image: redis:7-alpine
+    container_name: insurance-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - insurance_redis_data:/data
+    command: redis-server --appendonly yes
+
+volumes:
+  insurance_mongo_data:
+  insurance_redis_data:
